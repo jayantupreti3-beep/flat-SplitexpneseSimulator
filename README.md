@@ -1,0 +1,2 @@
+# flat-SplitexpneseSimulator
+Expense Simulator
