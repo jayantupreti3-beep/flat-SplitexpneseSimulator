@@ -1,12 +1,4 @@
 <!doctype html>
-<!--
-SETUP (10 minutes, free tier):
-1. console.firebase.google.com > Add project > Build > Firestore Database > Create (production mode).
-2. Firestore > Rules: paste the contents of firestore.rules and Publish. This is what makes the trail truly undeletable.
-3. Project settings > Your apps > Web app (</>) > copy the config values into CFG below.
-4. Deploy this one file anywhere static: Firebase Hosting, Netlify Drop, Vercel, GitHub Pages.
-5. First open on each device asks who you are, then for the flat code. Use the same long random code for all four.
--->
 <html lang="en"><head><meta charset="utf-8"><title>Flat Ledger</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -78,10 +70,11 @@ dialog::backdrop{background:#0008}
 <div id="warn"></div>
 <div class="shell"><aside id="side"></aside><main id="main"></main><aside id="rside"></aside></div>
 <dialog id="dlg"></dialog>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const CFG={apiKey:'',authDomain:'',projectId:'',appId:''}; // paste your Firebase web config here
+const SB_URL='https://aauvnnwvprtjzhdyudhs.supabase.co';
+const SB_KEY='PASTE_YOUR_PUBLISHABLE_KEY_HERE'; // <-- PASTE YOUR sb_publishable_... KEY HERE
+let flatCode='';
 const PPL=['Jayant','Sumit','Sunchit','Aabhas'],CATS=['Rent','Groceries','Utilities','Internet','Food & Dining','Household','Travel','Other'];
 const PC={Jayant:'#2f9e7a',Sumit:'#c9822b',Sunchit:'#5b7bd5',Aabhas:'#b5546b'};
 const CC={Rent:'#5b7bd5',Groceries:'#2f9e7a',Utilities:'#c9822b',Internet:'#7a5bd5','Food & Dining':'#d5645b',Household:'#4a9aa6',Travel:'#9a8a3a',Other:'#8a8a8a'};
@@ -96,14 +89,14 @@ const canon=o=>Array.isArray(o)?'['+o.map(canon)+']':o&&typeof o==='object'?'{'+
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const body=e=>({id:e.id,type:e.type,ts:e.ts,actor:e.actor,uid:e.uid,prev:e.prev,data:e.data});
 async function verify(){const s=[...ev].sort(cmp);let prev='';verdict='';for(const e of s){if(e.prev!==prev||e.hash!==await sha(canon(body(e)))){verdict='⚠ Chain break at '+new Date(e.ts).toLocaleString()+' ('+e.actor+')';break}prev=e.hash}if(!verdict)verdict='✓ Chain intact · '+s.length+' entries';const b=$('bd');if(b)b.textContent=verdict}
-// integer paise, largest-remainder split: shares always sum exactly to the total
 function split(amt,w){const ks=Object.keys(w),t=ks.reduce((a,k)=>a+w[k],0),raw=ks.map(k=>amt*w[k]/t),out={};let u=0;ks.forEach((k,i)=>{out[k]=Math.floor(raw[i]);u+=out[k]});ks.map((k,i)=>[k,raw[i]-Math.floor(raw[i])]).sort((a,b)=>b[1]-a[1]).slice(0,amt-u).forEach(([k])=>out[k]++);return out}
 function derive(){const voided={};ev.forEach(e=>{if(e.type==='void')voided[e.data.target]=e});const live=ev.filter(e=>e.type!=='void'&&!voided[e.id]);const P={};PPL.forEach(a=>{P[a]={};PPL.forEach(b=>P[a][b]=0)});
 live.forEach(e=>{const d=e.data;if(e.type==='expense'){for(const q in d.shares)if(q!==d.payer)P[q][d.payer]+=d.shares[q]}else P[d.to][d.from]+=d.amt});return{voided,live,P}}
-const bal=(P,a,b)=>P[a][b]-P[b][a]; // a owes b
+const bal=(P,a,b)=>P[a][b]-P[b][a];
+async function loadSB(){const{data,error}=await db.from('expenses').select('*').eq('flat code',flatCode);if(error)return warn('Could not load shared data: '+error.message);ev=data||[];render();verify()}
 async function push(type,data){const s=[...ev].sort(cmp),prev=s.length?s[s.length-1].hash:'',id=Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6);
 const e={id,type,ts:Date.now(),actor:me,uid,prev,data};e.hash=await sha(canon(body(e)));
-try{if(db)await db.collection('events').doc(id).set(e);else{ev.push(e);sv('fl_ev',JSON.stringify(ev));render();verify()}return true}catch(x){alert('Could not save: '+(x.message||x.code));return false}}
+try{if(db){const{error}=await db.from('expenses').insert({...e,'flat code':flatCode});if(error)throw error;await loadSB()}else{ev.push(e);sv('fl_ev',JSON.stringify(ev));render();verify()}return true}catch(x){alert('Could not save: '+(x.message||x.code));return false}}
 const mname=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
 const av=(p,l)=>`<span class="av${l?' l':''}" style="background:${PC[p]}">${p[0]}</span>`;
 function mine(d){const s=d.shares[me]||0;return d.payer===me?{k:'you lent',v:d.amt-s,c:'pos'}:s?{k:'you borrowed',v:s,c:'neg'}:{k:'not involved',v:0,c:''}}
@@ -140,7 +133,6 @@ $('side').innerHTML=`<nav>${nv('dash','Dashboard')}${nv('act','Recent activity')
 $('main').innerHTML=view==='act'?vAct(D):view==='mon'?vMon(D):view.startsWith('p:')?vFriend(D,view.slice(2)):vDash(D);
 const rb=PPL.filter(p=>p!==me&&bal(D.P,p,me)).map(p=>{const v=bal(D.P,p,me);return`<div class="rb">${av(p)}<div><span class="t">${v>0?`${p} owes you`:`You owe ${p}`}</span><b class="${v>0?'pos':'neg'}">${R(Math.abs(v))}</b>${v<0?` · <button class="t" data-a="settle" data-p="${p}">Settle up</button>`:''}</div></div>`}).join('');
 const net=T.owed-T.owe;$('rside').innerHTML=`<div class="hd" style="padding:0 0 10px">YOUR BALANCE</div><div style="font-size:22px;font-weight:700" class="${net>=0?'pos':'neg'}">${net<0?'-':''}${R(Math.abs(net))}</div><div class="s1" style="margin-bottom:16px">${net>0?'overall, you are owed':net<0?'overall, you owe':'you are all settled up'}</div>${rb||'<div class="mut">Nobody owes anybody. Nice.</div>'}`;$('rside').style.display=''}
-// dialogs
 function open(h,fn){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();fn&&fn()}
 const close=()=>$('dlg').open&&$('dlg').close();
 function whoDlg(){open(`<div class="mh">Who are you?</div><div class="who">${PPL.map(p=>`<button data-a="pick" data-n="${p}">${av(p)}${p}</button>`).join('')}</div>`)}
@@ -178,10 +170,9 @@ else if(a==='exp'){const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[...ev].
 const warn=t=>{const w=$('warn');w.style.display='block';w.textContent=t};
 me=ld('fl_me');if(!PPL.includes(me))me='';uid=ld('fl_uid')||Math.random().toString(36).slice(2,10);sv('fl_uid',uid);
 (function(){let code=ld('fl_code');
-if(CFG.projectId&&window.firebase){
+if(SB_KEY&&!SB_KEY.includes('PASTE_')&&window.supabase){
  if(!code){code=(prompt('Enter your flat code. Use the SAME long, random code on all four devices (it acts as the shared password).')||'').trim();if(code)sv('fl_code',code)}
- if(code){try{firebase.initializeApp(CFG);const col=firebase.firestore().collection('households').doc(code).collection('events');db={collection:()=>col};
-  col.onSnapshot(s=>{ev=s.docs.map(d=>d.data());render();verify()},e=>warn('Could not load shared data: '+e.message+' (check your Firestore rules and flat code)'));return}catch(x){warn('Firebase setup error: '+x.message)}}}
-else warn('Local-only mode: Firebase is not configured, so data lives in this browser and will not sync with your flatmates. See setup steps at the top of this file.');
+ if(code){flatCode=code;db=window.supabase.createClient(SB_URL,SB_KEY);loadSB();return}}
+else warn('Local-only mode: Supabase is not configured.');
 try{ev=JSON.parse(ld('fl_ev')||'[]')}catch(x){ev=[]}render();verify()})();
 </script></body></html>
