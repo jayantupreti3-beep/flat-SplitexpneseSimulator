@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+SETUP (10 minutes, free tier):
+1. console.firebase.google.com > Add project > Build > Firestore Database > Create (production mode).
+2. Firestore > Rules: paste the contents of firestore.rules and Publish. This is what makes the trail truly undeletable.
+3. Project settings > Your apps > Web app (</>) > copy the config values into CFG below.
+4. Deploy this one file anywhere static: Firebase Hosting, Netlify Drop, Vercel, GitHub Pages.
+5. First open on each device asks who you are, then for the flat code. Use the same long random code for all four.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Flat Ledger</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f3f1;--pn:#fff;--ink:#222;--mut:#757575;--ln:#e4e4e0;--hv:#f7f7f5;--g:#2f9e7a;--gd:#27866a;--o:#e8590c;--od:#cf4f08;--ad:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#161817;--pn:#1f2221;--ink:#ececea;--mut:#9a9f9c;--ln:#2e3331;--hv:#262a29;--g:#4cc29b;--gd:#3fae89;--o:#f58a4d;--od:#e57a3d;--ad:#10231c}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--pn);border-radius:6px;padding:8px 14px}
+button:hover{background:var(--hv)}
+button.o,button.g{color:#fff;border-color:transparent;font-weight:600}button.o{background:var(--o)}button.o:hover{background:var(--od)}
+button.g{background:var(--g);color:var(--ad)}button.g:hover{background:var(--gd)}
+button.r{background:#c0392b;color:#fff;border-color:transparent;font-weight:600}
+button.t{border:0;background:none;padding:2px 0;color:var(--g);font-weight:600}button.t:hover{background:none;text-decoration:underline}
+input,select,textarea{border:1px solid var(--ln);background:var(--pn);border-radius:6px;padding:9px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
+.bar{background:#1d2a25;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.wm{font-weight:700;font-size:18px;letter-spacing:-.2px}.wm span{color:#7ad7b6}
+.bar button{background:none;color:#fff;border-color:#ffffff40;padding:5px 10px;display:flex;align-items:center;gap:8px}.bar button:hover{background:#ffffff18}
+.shell{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr) 230px;gap:0;background:var(--pn);border:1px solid var(--ln);border-top:0;min-height:calc(100vh - 52px)}
+aside{padding:16px 0}#side{border-right:1px solid var(--ln)}#rside{border-left:1px solid var(--ln);padding:16px}
+.nv{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;text-align:left;padding:8px 18px;font-weight:500}
+.nv.on{color:var(--g);font-weight:700;box-shadow:inset 3px 0 0 var(--g);background:var(--hv)}
+.hd{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);padding:16px 18px 6px}
+.av{width:26px;height:26px;border-radius:50%;color:#fff;display:inline-grid;place-items:center;font-size:12px;font-weight:700;flex:none}.av.l{width:56px;height:56px;font-size:22px}
+.nv small{margin-left:auto;font-size:12px;font-weight:600}
+.pos{color:var(--g)}.neg{color:var(--o)}.mut{color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--ln);background:var(--hv);flex-wrap:wrap}
+.top h1{font-size:21px;margin:0;font-weight:700}.top .b{display:flex;gap:8px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ln)}
+.sum div{padding:12px 18px;border-right:1px solid var(--ln)}.sum div:last-child{border:0}
+.sum span{display:block;font-size:12px;color:var(--mut)}.sum b{font-size:18px}
+.mh2{background:var(--hv);border-bottom:1px solid var(--ln);border-top:1px solid var(--ln);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:6px 18px}
+.it{display:grid;grid-template-columns:34px 38px minmax(0,1fr) 110px 120px;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--ln);cursor:pointer}
+.it:hover{background:var(--hv)}
+.dd{text-align:center;line-height:1.1}.dd small{display:block;font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase}.dd b{font-size:17px}
+.ic{width:38px;height:38px;border-radius:6px;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.t1{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s1{font-size:13px;color:var(--mut)}
+.cl{text-align:right;font-size:12px;color:var(--mut)}.cl b{display:block;font-size:15px;color:var(--ink);font-weight:600}.cl b.pos{color:var(--g)}.cl b.neg{color:var(--o)}
+.del .t1,.del .cl b{text-decoration:line-through;color:var(--mut)}
+.dt{padding:12px 18px 16px 100px;border-bottom:1px solid var(--ln);background:var(--hv);font-size:14px}
+.dt .ln{display:flex;justify-content:space-between;max-width:340px;padding:2px 0}
+.empty{padding:40px 18px;text-align:center;color:var(--mut)}
+.act{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid var(--ln)}.act .ad{font-size:12px;color:var(--mut)}code{font-size:11px;color:var(--mut)}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--ln);color:var(--mut)}
+.rb{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:14px}.rb div{min-width:0}.rb .t{display:block}
+.pad{padding:18px}.mrow{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.trk{background:var(--hv);height:10px;border-radius:5px;overflow:hidden}.trk i{display:block;height:100%;background:var(--g)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:130px;margin-top:8px}.cols div{flex:1;text-align:center;font-size:11px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.cols i{display:block;background:var(--ln);border-radius:4px 4px 0 0}.cols .on i{background:var(--g)}
+.mn{display:flex;align-items:center;gap:6px}.mn button{padding:4px 10px}
+h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:22px 0 6px}
+dialog{border:0;border-radius:10px;padding:0;width:min(480px,calc(100vw - 24px));background:var(--pn);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:#0008}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#1d2a25;color:#fff;font-weight:700;border-radius:10px 10px 0 0}
+.mh button{background:none;border:0;color:#fff;font-size:22px;padding:0 6px;line-height:1}
+.mb{padding:16px;display:grid;gap:12px}.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--ln)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips>span{color:var(--mut);margin-right:2px}
+.chip input{display:none}.chip span{display:inline-block;border:1px solid var(--ln);border-radius:99px;padding:4px 12px;font-size:14px;cursor:pointer}.chip input:checked+span{background:var(--g);border-color:var(--g);color:var(--ad);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pre{position:relative}.pre b{position:absolute;left:10px;top:9px;color:var(--mut)}.pre input{padding-left:26px}
+.sent{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sent select{width:auto}
+.sp{display:flex;align-items:center;gap:10px;font-size:14px}.sp span:first-child{flex:1}.sp input{width:92px;padding:6px 8px}.sp em{width:84px;text-align:right;font-style:normal;color:var(--mut)}
+.err{color:#c0392b;font-size:13px;min-height:1em}
+.who{display:grid;gap:8px;padding:16px}.who button{display:flex;align-items:center;gap:12px;padding:10px 14px;font-weight:600}
+#warn{display:none;background:#fff4e5;color:#7a4a00;padding:8px 16px;font-size:13px;text-align:center}
+@media(max-width:860px){.shell{grid-template-columns:1fr}#side{border:0;border-bottom:1px solid var(--ln);padding:0}#side .hd,#side .fl{display:none}#side nav{display:flex;overflow-x:auto}.nv{width:auto;white-space:nowrap;box-shadow:none!important;border-bottom:3px solid transparent}.nv.on{border-bottom-color:var(--g)}#rside{border:0;border-top:1px solid var(--ln)}
+.it{grid-template-columns:30px 36px minmax(0,1fr) 96px}.it .c1{display:none}.dt{padding-left:18px}.sum b{font-size:15px}.sum div{padding:10px 12px}}
+</style></head><body>
+<div class="bar"><div class="wm">flat<span>ledger</span></div><button id="whoBtn" data-a="who"></button></div>
+<div id="warn"></div>
+<div class="shell"><aside id="side"></aside><main id="main"></main><aside id="rside"></aside></div>
+<dialog id="dlg"></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const CFG={apiKey:'',authDomain:'',projectId:'',appId:''}; // paste your Firebase web config here
+const PPL=['Jayant','Sumit','Sunchit','Aabhas'],CATS=['Rent','Groceries','Utilities','Internet','Food & Dining','Household','Travel','Other'];
+const PC={Jayant:'#2f9e7a',Sumit:'#c9822b',Sunchit:'#5b7bd5',Aabhas:'#b5546b'};
+const CC={Rent:'#5b7bd5',Groceries:'#2f9e7a',Utilities:'#c9822b',Internet:'#7a5bd5','Food & Dining':'#d5645b',Household:'#4a9aa6',Travel:'#9a8a3a',Other:'#8a8a8a'};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let ev=[],db=null,me='',uid='',view='dash',openId=null,showDel=false,verdict='',month=today().slice(0,7);
+function today(){return new Date().toLocaleDateString('en-CA')}
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=n=>(n<0?'-':'')+'₹'+(Math.abs(n)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const Y=p=>p===me?'You':p,cmp=(a,b)=>a.ts-b.ts||(a.id<b.id?-1:1);
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(x){}},ld=k=>{try{return localStorage.getItem(k)||''}catch(x){return''}};
+const canon=o=>Array.isArray(o)?'['+o.map(canon)+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canon(o[k]))+'}':JSON.stringify(o);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const body=e=>({id:e.id,type:e.type,ts:e.ts,actor:e.actor,uid:e.uid,prev:e.prev,data:e.data});
+async function verify(){const s=[...ev].sort(cmp);let prev='';verdict='';for(const e of s){if(e.prev!==prev||e.hash!==await sha(canon(body(e)))){verdict='⚠ Chain break at '+new Date(e.ts).toLocaleString()+' ('+e.actor+')';break}prev=e.hash}if(!verdict)verdict='✓ Chain intact · '+s.length+' entries';const b=$('bd');if(b)b.textContent=verdict}
+// integer paise, largest-remainder split: shares always sum exactly to the total
+function split(amt,w){const ks=Object.keys(w),t=ks.reduce((a,k)=>a+w[k],0),raw=ks.map(k=>amt*w[k]/t),out={};let u=0;ks.forEach((k,i)=>{out[k]=Math.floor(raw[i]);u+=out[k]});ks.map((k,i)=>[k,raw[i]-Math.floor(raw[i])]).sort((a,b)=>b[1]-a[1]).slice(0,amt-u).forEach(([k])=>out[k]++);return out}
+function derive(){const voided={};ev.forEach(e=>{if(e.type==='void')voided[e.data.target]=e});const live=ev.filter(e=>e.type!=='void'&&!voided[e.id]);const P={};PPL.forEach(a=>{P[a]={};PPL.forEach(b=>P[a][b]=0)});
+live.forEach(e=>{const d=e.data;if(e.type==='expense'){for(const q in d.shares)if(q!==d.payer)P[q][d.payer]+=d.shares[q]}else P[d.to][d.from]+=d.amt});return{voided,live,P}}
+const bal=(P,a,b)=>P[a][b]-P[b][a]; // a owes b
+async function push(type,data){const s=[...ev].sort(cmp),prev=s.length?s[s.length-1].hash:'',id=Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6);
+const e={id,type,ts:Date.now(),actor:me,uid,prev,data};e.hash=await sha(canon(body(e)));
+try{if(db)await db.collection('events').doc(id).set(e);else{ev.push(e);sv('fl_ev',JSON.stringify(ev));render();verify()}return true}catch(x){alert('Could not save: '+(x.message||x.code));return false}}
+const mname=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
+const av=(p,l)=>`<span class="av${l?' l':''}" style="background:${PC[p]}">${p[0]}</span>`;
+function mine(d){const s=d.shares[me]||0;return d.payer===me?{k:'you lent',v:d.amt-s,c:'pos'}:s?{k:'you borrowed',v:s,c:'neg'}:{k:'not involved',v:0,c:''}}
+function totals(P){let owe=0,owed=0;PPL.forEach(p=>{if(p===me)return;const v=bal(P,p,me);if(v>0)owed+=v;else owe-=v});return{owe,owed}}
+function items(D,who){return ev.filter(e=>e.type!=='void'&&(showDel||!D.voided[e.id])&&(!who||(e.type==='expense'?(e.data.payer===me&&e.data.shares[who])||(e.data.payer===who&&e.data.shares[me]):(e.data.from===me&&e.data.to===who)||(e.data.from===who&&e.data.to===me)))).sort((a,b)=>b.data.date.localeCompare(a.data.date)||b.ts-a.ts)}
+function row(e,D,who){const d=e.data,v=D.voided[e.id];let t,s,c1='',k,val,c='';
+if(e.type==='expense'){t=esc(d.desc);s=`${Y(d.payer)} paid ${R(d.amt)}`;c1=`<span class="cl c1">${Y(d.payer).toLowerCase()==='you'?'you':esc(d.payer)} paid<b>${R(d.amt)}</b></span>`;
+ if(who){if(d.payer===me&&d.shares[who]){k='you lent';val=d.shares[who];c='pos'}else{k='you borrowed';val=d.shares[me];c='neg'}}else{const m=mine(d);k=m.k;val=m.v;c=m.c}}
+else{t=`${Y(d.from)} paid ${Y(d.to).toLowerCase()==='you'?'you':esc(d.to)}`.replace(/^You paid you$/,'You paid yourself');s=d.note?esc(d.note):'Payment';k=d.to===me?'you received':d.from===me?'you paid':'payment';val=d.amt;c=d.to===me?'pos':''}
+const ic=e.type==='expense'?`<span class="ic" style="background:${CC[d.cat]||'#888'}">${esc((d.cat||'O')[0])}</span>`:`<span class="ic" style="background:var(--g)">₹</span>`;
+let h=`<div class="it${v?' del':''}" data-a="tog" data-id="${e.id}"><div class="dd"><small>${MN[+d.date.slice(5,7)-1]}</small><b>${d.date.slice(8)}</b></div>${ic}<div style="min-width:0"><div class="t1">${t}</div><div class="s1">${v?'Deleted by '+esc(v.actor):s}</div></div>${c1}<span class="cl">${k}<b class="${v?'':c}">${val==null||k==='not involved'?'':R(val)}</b></span></div>`;
+if(openId===e.id){h+=`<div class="dt">${e.type==='expense'?`<div class="ln"><b>${esc(d.payer)} paid</b><b>${R(d.amt)}</b></div>`+Object.keys(d.shares).map(p=>`<div class="ln"><span>${p} owes</span><span>${R(d.shares[p])}</span></div>`).join('')+`<div class="s1" style="margin-top:6px">${esc(d.cat)} · split ${d.mode==='equal'?'equally':'by '+d.mode}</div>`:`<div class="ln"><span>${esc(d.from)} → ${esc(d.to)}</span><b>${R(d.amt)}</b></div>`}<div class="s1">Added by ${esc(e.actor)} · ${new Date(e.ts).toLocaleString()}</div>${v?`<div class="s1">Deleted by ${esc(v.actor)} — ${esc(v.data.reason)}</div>`:`<div style="margin-top:8px"><button data-a="del" data-id="${e.id}">Delete…</button></div>`}</div>`}return h}
+function list(its,D,who){if(!its.length)return`<div class="empty">Nothing here yet.</div>`;let cur='',h='';its.forEach(e=>{const m=e.data.date.slice(0,7);if(m!==cur){cur=m;h+=`<div class="mh2">${mname(m)}</div>`}h+=row(e,D,who)});return h}
+function btns(p){return`<div class="b"><button class="o" data-a="add">Add an expense</button><button class="g" data-a="settle"${p?` data-p="${p}"`:''}>Settle up</button></div>`}
+function delToggle(D){const n=Object.keys(D.voided).length;return n?`<div class="pad" style="padding:10px 18px"><button class="t" data-a="sd">${showDel?'Hide':'Show'} deleted (${n})</button></div>`:''}
+function vDash(D){const T=totals(D.P),net=T.owed-T.owe;return`<div class="top"><h1>Dashboard</h1>${btns()}</div><div class="sum"><div><span>total balance</span><b class="${net>=0?'pos':'neg'}">${net<0?'-':''}${R(Math.abs(net))}</b></div><div><span>you owe</span><b class="neg">${R(T.owe)}</b></div><div><span>you are owed</span><b class="pos">${R(T.owed)}</b></div></div>${list(items(D),D)}${delToggle(D)}`}
+function vFriend(D,p){const v=bal(D.P,p,me);return`<div class="top"><div style="display:flex;gap:14px;align-items:center">${av(p,1)}<div><h1>${p}</h1><div class="${v>0?'pos':v<0?'neg':'mut'}">${v>0?p+' owes you '+R(v):v<0?'You owe '+p+' '+R(-v):'You are settled up'}</div></div></div>${btns(p)}</div>${list(items(D,p),D,p)}${delToggle(D)}`}
+function vAct(D){const s=[...ev].sort((a,b)=>b.ts-a.ts);return`<div class="top"><h1>Recent activity</h1><div class="b"><span class="badge" id="bd">${esc(verdict)}</span><button data-a="exp">Export CSV</button></div></div><div class="pad mut" style="padding-bottom:8px;font-size:13px">Append-only. Entries can’t be edited or removed. A delete is recorded as a new entry. Each one is hash-linked to the previous, so tampering shows as a chain break.</div>${s.map(e=>{const d=e.data;let t,x='';
+if(e.type==='expense'){t=`<b>${Y(e.actor)}</b> added “${esc(d.desc)}”.`;const m=mine(d);if(m.v)x=`<div class="${m.c}">${m.k} ${R(m.v)}</div>`}
+else if(e.type==='settle')t=`<b>${Y(e.actor)}</b> recorded a payment: ${Y(d.from)} paid ${Y(d.to)} ${R(d.amt)}.`;
+else{const o=ev.find(z=>z.id===d.target);t=`<b>${Y(e.actor)}</b> deleted “${o?esc(o.data.desc||'payment'):'an entry'}”.`;x=`<div class="mut">Reason: ${esc(d.reason)}</div>`}
+return`<div class="act">${av(e.actor)}<div><div>${t}</div>${x}<div class="ad">${new Date(e.ts).toLocaleString()} <code>#${e.hash.slice(0,8)}</code></div></div></div>`}).join('')||'<div class="empty">No activity yet.</div>'}`}
+function vMon(D){const ex=D.live.filter(e=>e.type==='expense'),tot=m=>ex.filter(e=>e.data.date.startsWith(m)).reduce((a,e)=>a+e.data.amt,0),[y,mo]=month.split('-').map(Number),ms=[];for(let i=5;i>=0;i--){const d=new Date(y,mo-1-i,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+const cur=ex.filter(e=>e.data.date.startsWith(month)),paid={},sh={},cat={};PPL.forEach(p=>paid[p]=sh[p]=0);cur.forEach(e=>{paid[e.data.payer]+=e.data.amt;for(const p in e.data.shares)sh[p]+=e.data.shares[p];cat[e.data.cat]=(cat[e.data.cat]||0)+e.data.amt});
+const T=tot(month),mx=Math.max(1,...ms.map(tot)),mp=Math.max(1,...PPL.map(p=>Math.max(paid[p],sh[p]))),cm=Math.max(1,...Object.values(cat));
+return`<div class="top"><h1>Monthly</h1><div class="mn"><button data-a="mm" data-d="-1">‹</button><b style="min-width:92px;text-align:center">${mname(month)}</b><button data-a="mm" data-d="1">›</button></div></div>
+<div class="sum"><div><span>flat total</span><b>${R(T)}</b></div><div><span>per person (avg)</span><b>${R(Math.round(T/4))}</b></div><div><span>expenses</span><b>${cur.length}</b></div></div>
+<div class="pad"><h3 style="margin-top:0">Per person · paid vs. their share</h3>${PPL.map(p=>`<div class="mrow"><span>${av(p)} ${p}</span><div><div class="trk" style="margin-bottom:3px"><i style="width:${paid[p]/mp*100}%;background:var(--g)"></i></div><div class="trk"><i style="width:${sh[p]/mp*100}%;background:var(--o)"></i></div></div><span style="text-align:right"><span class="pos">${R(paid[p])}</span><br><span class="neg">${R(sh[p])}</span></span></div>`).join('')}<div class="s1" style="margin-top:6px"><span class="pos">■</span> paid &nbsp; <span class="neg">■</span> their share (what they actually used)</div>
+<h3>By category</h3>${Object.keys(cat).sort((a,b)=>cat[b]-cat[a]).map(c=>`<div class="mrow" style="grid-template-columns:110px 1fr 90px"><span>${esc(c)}</span><div class="trk"><i style="width:${cat[c]/cm*100}%;background:${CC[c]||'#888'}"></i></div><span style="text-align:right">${R(cat[c])}</span></div>`).join('')||'<div class="mut">No expenses this month.</div>'}
+<h3>Last six months</h3><div class="cols">${ms.map(m=>`<div class="${m===month?'on':''}"><i style="height:${tot(m)/mx*100}%;min-height:2px"></i>${MN[+m.slice(5)-1]}</div>`).join('')}</div></div>`}
+function render(){if(!me){whoDlg();return}$('whoBtn').innerHTML=av(me)+esc(me)+' ▾';const D=derive(),T=totals(D.P);
+const nv=(v,l)=>`<button class="nv${view===v?' on':''}" data-a="nav" data-v="${v}">${l}</button>`;
+$('side').innerHTML=`<nav>${nv('dash','Dashboard')}${nv('act','Recent activity')}${nv('mon','Monthly')}</nav><div class="hd">FLATMATES</div><div class="fl">${PPL.filter(p=>p!==me).map(p=>{const v=bal(D.P,p,me);return nv('p:'+p,`${av(p)}${p}<small class="${v>0?'pos':'neg'}">${v?R(Math.abs(v)):''}</small>`)}).join('')}</div>`;
+$('main').innerHTML=view==='act'?vAct(D):view==='mon'?vMon(D):view.startsWith('p:')?vFriend(D,view.slice(2)):vDash(D);
+const rb=PPL.filter(p=>p!==me&&bal(D.P,p,me)).map(p=>{const v=bal(D.P,p,me);return`<div class="rb">${av(p)}<div><span class="t">${v>0?`${p} owes you`:`You owe ${p}`}</span><b class="${v>0?'pos':'neg'}">${R(Math.abs(v))}</b>${v<0?` · <button class="t" data-a="settle" data-p="${p}">Settle up</button>`:''}</div></div>`}).join('');
+const net=T.owed-T.owe;$('rside').innerHTML=`<div class="hd" style="padding:0 0 10px">YOUR BALANCE</div><div style="font-size:22px;font-weight:700" class="${net>=0?'pos':'neg'}">${net<0?'-':''}${R(Math.abs(net))}</div><div class="s1" style="margin-bottom:16px">${net>0?'overall, you are owed':net<0?'overall, you owe':'you are all settled up'}</div>${rb||'<div class="mut">Nobody owes anybody. Nice.</div>'}`;$('rside').style.display=''}
+// dialogs
+function open(h,fn){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();fn&&fn()}
+const close=()=>$('dlg').open&&$('dlg').close();
+function whoDlg(){open(`<div class="mh">Who are you?</div><div class="who">${PPL.map(p=>`<button data-a="pick" data-n="${p}">${av(p)}${p}</button>`).join('')}</div>`)}
+$('dlg').addEventListener('cancel',e=>{if(!me)e.preventDefault()});
+const opts=(sel)=>PPL.map(p=>`<option value="${p}"${p===sel?' selected':''}>${Y(p)}</option>`).join('');
+function addDlg(){open(`<div class="mh">Add an expense<button data-a="close">×</button></div><div class="mb"><div class="chips"><span>With</span>${PPL.map(p=>`<label class="chip"><input type="checkbox" data-p="${p}" checked><span>${Y(p)}</span></label>`).join('')}</div>
+<input id="de" placeholder="Enter a description" maxlength="80"><div class="pre"><b>₹</b><input id="am" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+<div class="sent">Paid by <select id="pb">${opts(me)}</select> and split <select id="md"><option value="equal">equally</option><option value="exact">by exact amounts</option><option value="percent">by percentages</option><option value="shares">by shares</option></select></div>
+<div id="sp"></div><div class="two"><input id="dt" type="date" value="${today()}"><select id="ct">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div><div id="er" class="err"></div></div><div class="mf"><button data-a="close">Cancel</button><button class="g" id="go">Save</button></div>`,bindAdd)}
+function bindAdd(){const md=$('md'),chk=()=>[...document.querySelectorAll('[data-p]:checked')].map(c=>c.dataset.p);
+const paint=()=>{const m=md.value;$('sp').innerHTML=chk().map(p=>`<div class="sp"><span>${Y(p)}</span>${m==='equal'?'':`<input type="number" step="0.01" data-v="${p}" value="${m==='shares'?1:''}" placeholder="${m==='percent'?'%':m==='exact'?'₹':'shares'}">`}<em data-o="${p}"></em></div>`).join('')+'<div class="s1" id="sm" style="text-align:right"></div>';calc()};
+const get=()=>{const m=md.value,w={};chk().forEach(p=>{const i=document.querySelector(`[data-v="${p}"]`);w[p]=m==='equal'?1:parseFloat(i.value)||0});return{m,w,amt:Math.round(parseFloat($('am').value)*100)||0}};
+function calc(){const{m,w,amt}=get(),ks=Object.keys(w);let pv={},msg='';if(m==='exact'){ks.forEach(k=>pv[k]=Math.round(w[k]*100));const l=amt-Object.values(pv).reduce((a,b)=>a+b,0);msg=l?`${R(l)} left`:''}
+else if(ks.length&&amt&&ks.every(k=>w[k]>0)){pv=split(amt,w);if(m==='percent'){const l=100-ks.reduce((a,k)=>a+w[k],0);msg=Math.abs(l)>.001?`${l.toFixed(2)}% left`:''}}
+document.querySelectorAll('[data-o]').forEach(s=>s.textContent=pv[s.dataset.o]!=null?R(pv[s.dataset.o]):'');const sm=$('sm');if(sm)sm.textContent=msg}
+md.onchange=paint;$('dlg').oninput=calc;$('dlg').onchange=e=>{if(e.target.dataset.p)paint()};paint();
+$('go').onclick=async()=>{const er=$('er');er.textContent='';const desc=$('de').value.trim(),{m,w,amt}=get(),ks=Object.keys(w);let sh;
+if(!desc)return er.textContent='Enter a description.';if(!(amt>0))return er.textContent='Enter an amount above zero.';if(!ks.length)return er.textContent='Select at least one person.';
+if(m==='exact'){sh={};ks.forEach(k=>sh[k]=Math.round(w[k]*100));const t=Object.values(sh).reduce((a,b)=>a+b,0);if(t!==amt)return er.textContent=`Amounts add up to ${R(t)}, expected ${R(amt)}.`}
+else{if(m==='percent'&&Math.abs(ks.reduce((a,k)=>a+w[k],0)-100)>.001)return er.textContent='Percentages must total 100.';if(ks.some(k=>!(w[k]>0)))return er.textContent='Everyone included needs a value above zero.';sh=split(amt,w)}
+if(await push('expense',{desc,amt,payer:$('pb').value,date:$('dt').value||today(),cat:$('ct').value,mode:m,shares:sh}))close()}}
+function settleDlg(p){const D=derive();let f=me,t=PPL.find(x=>x!==me),a=0;if(p){const v=bal(D.P,me,p);t=p;if(v>0)a=v;else if(v<0){f=p;t=me;a=-v}else t=p}
+open(`<div class="mh">Settle up<button data-a="close">×</button></div><div class="mb"><div class="two"><div><div class="s1">Who paid</div><select id="sf">${opts(f)}</select></div><div><div class="s1">Paid to</div><select id="st">${opts(t)}</select></div></div>
+<div class="pre"><b>₹</b><input id="sa" type="number" min="0" step="0.01" inputmode="decimal" value="${a?(a/100).toFixed(2):''}" placeholder="0.00"></div><div class="two"><input id="sd" type="date" value="${today()}"><input id="sn" placeholder="Note (UPI, cash…)" maxlength="60"></div><div id="er" class="err"></div></div><div class="mf"><button data-a="close">Cancel</button><button class="g" id="go">Save</button></div>`,()=>{
+$('go').onclick=async()=>{const fr=$('sf').value,to=$('st').value,amt=Math.round(parseFloat($('sa').value)*100);if(fr===to)return $('er').textContent='Pick two different people.';if(!(amt>0))return $('er').textContent='Enter an amount above zero.';
+if(await push('settle',{from:fr,to,amt,date:$('sd').value||today(),note:$('sn').value.trim()}))close()}})}
+function delDlg(id){const e=ev.find(x=>x.id===id);open(`<div class="mh">Delete this entry?<button data-a="close">×</button></div><div class="mb"><div>“${esc(e.data.desc||'Payment')}” · ${R(e.data.amt)}</div><div class="s1">It stays in the activity trail, marked as deleted, with your name and reason.</div><textarea id="rs" rows="3" placeholder="Reason (required)"></textarea><div id="er" class="err"></div></div><div class="mf"><button data-a="close">Cancel</button><button class="r" id="go">Delete</button></div>`,()=>{
+$('go').onclick=async()=>{const r=$('rs').value.trim();if(!r)return $('er').textContent='Please give a reason.';if(await push('void',{target:id,reason:r}))close()}})}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
+if(a==='nav'){view=el.dataset.v;openId=null;render()}else if(a==='add')addDlg();else if(a==='settle')settleDlg(el.dataset.p);else if(a==='del')delDlg(el.dataset.id);
+else if(a==='tog'){openId=openId===el.dataset.id?null:el.dataset.id;render()}else if(a==='sd'){showDel=!showDel;render()}else if(a==='close')close();else if(a==='who')whoDlg();
+else if(a==='pick'){me=el.dataset.n;sv('fl_me',me);if(view==='p:'+me)view='dash';close();render()}
+else if(a==='mm'){const[y,m]=month.split('-').map(Number),d=new Date(y,m-1+ +el.dataset.d,1);month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
+else if(a==='exp'){const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[...ev].sort(cmp).map(x=>[new Date(x.ts).toISOString(),x.actor,x.type,JSON.stringify(x.data),x.id,x.hash].map(q).join(',')),u=URL.createObjectURL(new Blob(['time,actor,type,details,id,hash\n'+rows.join('\n')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='flat-ledger-trail.csv';l.click();URL.revokeObjectURL(u)}});
+const warn=t=>{const w=$('warn');w.style.display='block';w.textContent=t};
+me=ld('fl_me');if(!PPL.includes(me))me='';uid=ld('fl_uid')||Math.random().toString(36).slice(2,10);sv('fl_uid',uid);
+(function(){let code=ld('fl_code');
+if(CFG.projectId&&window.firebase){
+ if(!code){code=(prompt('Enter your flat code. Use the SAME long, random code on all four devices (it acts as the shared password).')||'').trim();if(code)sv('fl_code',code)}
+ if(code){try{firebase.initializeApp(CFG);const col=firebase.firestore().collection('households').doc(code).collection('events');db={collection:()=>col};
+  col.onSnapshot(s=>{ev=s.docs.map(d=>d.data());render();verify()},e=>warn('Could not load shared data: '+e.message+' (check your Firestore rules and flat code)'));return}catch(x){warn('Firebase setup error: '+x.message)}}}
+else warn('Local-only mode: Firebase is not configured, so data lives in this browser and will not sync with your flatmates. See setup steps at the top of this file.');
+try{ev=JSON.parse(ld('fl_ev')||'[]')}catch(x){ev=[]}render();verify()})();
+</script></body></html>
